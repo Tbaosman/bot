@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Library</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: white;
+            padding-bottom: 60px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+            padding: 24px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 12px 40px 12px 40px;
+            color: white;
+            font-size: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        .search-input::placeholder {
+            color: #cbd5e1;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #cbd5e1;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            padding: 16px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 8px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .tab-btn.active {
+            background: #2563eb;
+            color: white;
+        }
+
+        .tab-btn:not(.active) {
+            background: #1e293b;
+            color: #94a3b8;
+        }
+
+        .tab-btn:not(.active):hover {
+            background: #334155;
+        }
+
+        .tab-icon {
+            font-size: 20px;
+        }
+
+        .tab-text {
+            font-size: 12px;
+        }
+
+        .content {
+            padding: 0 16px;
+        }
+
+        .results-count {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .item-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .item-card:hover {
+            background: #334155;
+            border-color: #2563eb;
+        }
+
+        .item-card:active {
+            transform: scale(0.98);
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            gap: 12px;
+        }
+
+        .item-content {
+            flex: 1;
+        }
+
+        .item-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .item-badge {
+            display: inline-block;
+            background: #1e3a8a;
+            color: #93c5fd;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .item-meta {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .item-arrow {
+            color: #64748b;
+            font-size: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #1e293b;
+            border-top: 1px solid #334155;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .footer-text {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📚 University Library</h1>
+        <div class="search-container">
+            <span class="search-icon">🔍</span>
+            <input 
+                type="text" 
+                class="search-input" 
+                id="searchInput"
+                placeholder="Search lectures, videos, references..."
+            >
+            <button class="clear-btn" id="clearBtn" style="display: none;">✕</button>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="lectures">
+            <span class="tab-icon">📖</span>
+            <span class="tab-text">Lectures</span>
+        </button>
+        <button class="tab-btn" data-tab="videos">
+            <span class="tab-icon">🎬</span>
+            <span class="tab-text">Videos</span>
+        </button>
+        <button class="tab-btn" data-tab="references">
+            <span class="tab-icon">📑</span>
+            <span class="tab-text">References</span>
+        </button>
+    </div>
+
+    <div class="content" id="content"></div>
+
+    <div class="footer">
+        <p class="footer-text">Tap any item to download via bot</p>
+    </div>
+
+    <script>
+        // Initialize Telegram Web App
+        let tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('#1e293b');
+        tg.setBackgroundColor('#0f172a');
+
+        // Sample data - REPLACE WITH YOUR ACTUAL CONTENT
+        const libraryData = {
+            lectures: [
+                { id: 1, title: "Introduction to Data Structures", subject: "Computer Science", date: "2024-01-15", fileId: "lecture_1" },
+                { id: 2, title: "Calculus I - Limits and Derivatives", subject: "Mathematics", date: "2024-01-16", fileId: "lecture_2" },
+                { id: 3, title: "Organic Chemistry Basics", subject: "Chemistry", date: "2024-01-17", fileId: "lecture_3" },
+                { id: 4, title: "Database Management Systems", subject: "Computer Science", date: "2024-01-18", fileId: "lecture_4" },
+                { id: 5, title: "Linear Algebra Fundamentals", subject: "Mathematics", date: "2024-01-19", fileId: "lecture_5" },
+            ],
+            videos: [
+                { id: 1, title: "Algorithm Visualization Tutorial", subject: "Computer Science", duration: "45:30", fileId: "video_1" },
+                { id: 2, title: "Lab Experiment: Titration Process", subject: "Chemistry", duration: "20:15", fileId: "video_2" },
+                { id: 3, title: "Linear Algebra Complete Course", subject: "Mathematics", duration: "38:45", fileId: "video_3" },
+                { id: 4, title: "Python Programming Basics", subject: "Computer Science", duration: "52:10", fileId: "video_4" },
+            ],
+            references: [
+                { id: 1, title: "Introduction to Algorithms (CLRS)", author: "Cormen, Leiserson, Rivest, Stein", year: 2022, fileId: "ref_1" },
+                { id: 2, title: "University Physics with Modern Physics", author: "Young & Freedman", year: 2023, fileId: "ref_2" },
+                { id: 3, title: "Organic Chemistry", author: "Paula Yurkanis Bruice", year: 2023, fileId: "ref_3" },
+                { id: 4, title: "Discrete Mathematics and Its Applications", author: "Kenneth Rosen", year: 2023, fileId: "ref_4" },
+            ]
+        };
+
+        let currentTab = 'lectures';
+        let searchQuery = '';
+
+        // Elements
+        const searchInput = document.getElementById('searchInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const content = document.getElementById('content');
+        const tabBtns = document.querySelectorAll('.tab-btn');
+
+        // Event listeners
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            clearBtn.style.display = searchQuery ? 'block' : 'none';
+            renderContent();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            searchQuery = '';
+            searchInput.value = '';
+            clearBtn.style.display = 'none';
+            renderContent();
+        });
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                tabBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentTab = btn.dataset.tab;
+                renderContent();
+            });
+        });
+
+        // Filter items
+        function filterItems(items) {
+            if (!searchQuery) return items;
+            const query = searchQuery.toLowerCase();
+            return items.filter(item => 
+                item.title.toLowerCase().includes(query) ||
+                (item.subject && item.subject.toLowerCase().includes(query)) ||
+                (item.author && item.author.toLowerCase().includes(query))
+            );
+        }
+
+        // Render content
+        function renderContent() {
+            const items = libraryData[currentTab];
+            const filtered = filterItems(items);
+
+            if (filtered.length === 0) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">${searchQuery ? '🔍' : '📁'}</div>
+                        <p>${searchQuery ? `No results found for "${searchQuery}"` : `No ${currentTab} available`}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `<p class="results-count">${filtered.length} ${currentTab} found</p>`;
+
+            filtered.forEach(item => {
+                html += `
+                    <div class="item-card" onclick="handleItemClick('${item.fileId}', '${item.title.replace(/'/g, "\\'")}')">
+                        <div class="item-header">
+                            <div class="item-content">
+                                <div class="item-title">${item.title}</div>
+                                ${item.subject ? `<span class="item-badge">${item.subject}</span>` : ''}
+                                <div class="item-meta">
+                                    ${item.author ? `by ${item.author} (${item.year})` : ''}
+                                    ${item.date ? new Date(item.date).toLocaleDateString() : ''}
+                                    ${item.duration ? `Duration: ${item.duration}` : ''}
+                                </div>
+                            </div>
+                            <div class="item-arrow">›</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            content.innerHTML = html;
+        }
+
+        // Handle item click
+        function handleItemClick(fileId, title) {
+            // Send data back to bot
+            const data = {
+                type: currentTab,
+                fileId: fileId,
+                title: title
+            };
+            
+            tg.sendData(JSON.stringify(data));
+            
+            // Show feedback
+            tg.showAlert(`Downloading: ${title}`);
+        }
+
+        // Initial render
+        renderContent();
+    </script>
+</body>
+</html>
